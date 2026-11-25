@@ -1,0 +1,15 @@
+Test Book for RSVP Reader
+
+Chapter One: The Beginning
+
+This is a test passage to verify the RSVP reader works correctly. The quick brown fox jumps over the lazy dog. Reading at a steady pace, with proper pauses for punctuation, helps maintain comprehension.
+
+What about questions? Yes, they work too! And exclamations are supported as well!
+
+This paragraph demonstrates longer words like "extraordinary" and "incomprehensible" which should receive slightly longer display times. The focal letter positioning should adapt based on word length, following the standard RSVP algorithm.
+
+Chapter Two: Testing Features
+
+Here we test: commas, which create medium pauses; semicolons; and other punctuation marks. Each sentence should flow naturally at your chosen reading speed.
+
+The end.

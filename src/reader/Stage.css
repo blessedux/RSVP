@@ -1,0 +1,133 @@
+.stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #000;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.word-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3rem;
+  flex: 1;
+  justify-content: center;
+}
+
+.word {
+  font-family: 'Iowan Old Style', 'Palatino', 'Georgia', serif;
+  font-size: 6rem;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  position: relative;
+  white-space: nowrap;
+}
+
+.word .before {
+  color: #fff;
+}
+
+.word .focal {
+  color: #ff0000;
+}
+
+.word .after {
+  color: #fff;
+}
+
+/* Keep focal letter pinned at a fixed point */
+.word-container {
+  position: relative;
+}
+
+.sentence-preview {
+  font-size: 1.25rem;
+  color: rgba(255, 255, 255, 0.4);
+  max-width: 60ch;
+  text-align: center;
+  line-height: 1.6;
+  padding: 0 2rem;
+}
+
+.controls {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 2rem;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 100%);
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.controls.visible {
+  opacity: 1;
+}
+
+.controls.hidden {
+  opacity: 0;
+}
+
+.controls > * {
+  pointer-events: auto;
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.6);
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.progress {
+  margin-bottom: 0.5rem;
+}
+
+.scrubber {
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  outline: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.scrubber::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.scrubber::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+}
+
+.help {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.4);
+  text-align: center;
+  margin-top: 0.5rem;
+}

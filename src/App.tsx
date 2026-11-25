@@ -1,0 +1,263 @@
+import { useState, useEffect } from 'react';
+import { open } from '@tauri-apps/plugin-dialog';
+import { readFile } from '@tauri-apps/plugin-fs';
+import { Library } from './library/Library';
+import { Stage } from './reader/Stage';
+import { 
+  initLibrary, 
+  readLibrary, 
+  addBook, 
+  loadChapters, 
+  Book
+} from './library/store';
+import { tokenizeChapters } from './reader/tokenize';
+import { importText, importMarkdown, importPaste } from './import/text';
+import { importEPUB } from './import/epub';
+import { importPDF } from './import/pdf';
+
+type View = 'library' | 'reader';
+
+interface ReaderState {
+  book: Book;
+  chapters: string[];
+  currentChapter: number;
+}
+
+function App() {
+  const [view, setView] = useState<View>('library');
+  const [books, setBooks] = useState<Book[]>([]);
+  const [readerState, setReaderState] = useState<ReaderState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load library on mount
+  useEffect(() => {
+    const init = async () => {
+      try {
+        await initLibrary();
+        const library = await readLibrary();
+        setBooks(library.books);
+        
+        // Auto-resume last book if it exists
+        if (library.books.length > 0) {
+          const lastBook = library.books.reduce((latest, book) => 
+            book.addedAt > latest.addedAt ? book : latest
+          );
+          
+          // Only auto-resume if there's progress
+          if (lastBook.position.word > 0 || lastBook.position.chapter > 0) {
+            await openBook(lastBook);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to initialize:', err);
+        setError('Failed to load library');
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    init();
+  }, []);
+
+  // Import file
+  const handleImport = async () => {
+    try {
+      const selected = await open({
+        multiple: false,
+        filters: [
+          {
+            name: 'Books',
+            extensions: ['epub', 'pdf', 'txt', 'md']
+          }
+        ]
+      });
+
+      if (!selected || typeof selected !== 'string') return;
+
+      setLoading(true);
+      setError(null);
+
+      const fileData = await readFile(selected);
+      const filename = selected.split('/').pop() || 'Unknown';
+      const ext = filename.split('.').pop()?.toLowerCase();
+
+      let importResult;
+      let format: Book['format'];
+
+      if (ext === 'epub') {
+        importResult = await importEPUB(fileData.buffer);
+        format = 'epub';
+      } else if (ext === 'pdf') {
+        importResult = await importPDF(fileData.buffer, filename);
+        format = 'pdf';
+      } else if (ext === 'md') {
+        const text = new TextDecoder().decode(fileData);
+        importResult = importMarkdown(text, filename);
+        format = 'md';
+      } else {
+        const text = new TextDecoder().decode(fileData);
+        importResult = importText(text, filename);
+        format = 'txt';
+      }
+
+      const book = await addBook(importResult, fileData.buffer, format);
+      const library = await readLibrary();
+      setBooks(library.books);
+      
+      await openBook(book);
+    } catch (err) {
+      console.error('Import failed:', err);
+      setError(err instanceof Error ? err.message : 'Failed to import file');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle paste
+  const handlePaste = async () => {
+    try {
+      // Get clipboard text
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        setError('Clipboard is empty');
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+
+      const importResult = importPaste(text);
+      const book = await addBook(importResult, null, 'paste');
+      const library = await readLibrary();
+      setBooks(library.books);
+      
+      await openBook(book);
+    } catch (err) {
+      console.error('Paste failed:', err);
+      setError(err instanceof Error ? err.message : 'Failed to paste text');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Open book for reading
+  const openBook = async (book: Book) => {
+    try {
+      setLoading(true);
+      const chapters = await loadChapters(book.id);
+      setReaderState({
+        book,
+        chapters,
+        currentChapter: book.position.chapter
+      });
+      setView('reader');
+    } catch (err) {
+      console.error('Failed to open book:', err);
+      setError('Failed to open book');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Exit reader
+  const handleExitReader = async () => {
+    if (!readerState) return;
+
+    // Position will be saved automatically via the periodic save
+    setView('library');
+    setReaderState(null);
+    
+    // Reload library to show updated progress
+    const library = await readLibrary();
+    setBooks(library.books);
+  };
+
+  // Save position (called periodically and on exit)
+  // TODO: Wire up periodic position saving from Stage component
+  // const handleSavePosition = async (chapter: number, word: number) => {
+  //   if (!readerState) return;
+  //   
+  //   const position: BookPosition = { chapter, word };
+  //   await updatePosition(readerState.book.id, position);
+  //   
+  //   // Update local state
+  //   setReaderState(prev => prev ? {
+  //     ...prev,
+  //     book: { ...prev.book, position }
+  //   } : null);
+  // };
+
+  // Save WPM
+  // TODO: Wire up WPM saving from Stage component
+  // const handleSaveWPM = async (wpm: number) => {
+  //   if (!readerState) return;
+  //   await updateWPM(readerState.book.id, wpm);
+  //   
+  //   // Update local state
+  //   setReaderState(prev => prev ? {
+  //     ...prev,
+  //     book: { ...prev.book, wpm }
+  //   } : null);
+  // };
+
+  if (loading) {
+    return (
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'center', 
+        minHeight: '100vh',
+        background: '#000',
+        color: '#fff'
+      }}>
+        Loading...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div style={{ 
+        display: 'flex', 
+        flexDirection: 'column',
+        alignItems: 'center', 
+        justifyContent: 'center', 
+        minHeight: '100vh',
+        background: '#000',
+        color: '#fff',
+        gap: '1rem'
+      }}>
+        <p>{error}</p>
+        <button onClick={() => setError(null)}>Dismiss</button>
+      </div>
+    );
+  }
+
+  if (view === 'reader' && readerState) {
+    // Tokenize current chapter
+    const chapterTokens = tokenizeChapters([readerState.chapters[readerState.currentChapter]]);
+    const tokens = chapterTokens[0] || [];
+
+    return (
+      <Stage
+        tokens={tokens}
+        chapterTitle={readerState.book.title}
+        onExit={handleExitReader}
+        initialWordIndex={readerState.book.position.word}
+        initialWPM={readerState.book.wpm}
+      />
+    );
+  }
+
+  return (
+    <Library
+      books={books}
+      onSelectBook={openBook}
+      onImport={handleImport}
+      onPaste={handlePaste}
+    />
+  );
+}
+
+export default App;

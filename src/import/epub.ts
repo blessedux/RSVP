@@ -1,0 +1,140 @@
+/**
+ * Import EPUB files
+ */
+
+import { unzip } from 'fflate';
+import { ImportResult } from './text';
+
+/**
+ * Import an EPUB file
+ */
+export async function importEPUB(arrayBuffer: ArrayBuffer): Promise<ImportResult> {
+  // Unzip the EPUB
+  const uint8Array = new Uint8Array(arrayBuffer);
+  
+  return new Promise((resolve, reject) => {
+    unzip(uint8Array, (err, unzipped) => {
+      if (err) {
+        reject(new Error(`Failed to unzip EPUB: ${err.message}`));
+        return;
+      }
+      
+      try {
+        const result = parseEPUB(unzipped);
+        resolve(result);
+      } catch (error) {
+        reject(error);
+      }
+    });
+  });
+}
+
+function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
+  // Read container.xml to find the OPF file
+  const containerPath = 'META-INF/container.xml';
+  const containerData = files[containerPath];
+  if (!containerData) {
+    throw new Error('Invalid EPUB: missing container.xml');
+  }
+  
+  const containerXML = new TextDecoder().decode(containerData);
+  const opfPathMatch = containerXML.match(/full-path="([^"]+)"/);
+  if (!opfPathMatch) {
+    throw new Error('Invalid EPUB: cannot find OPF path');
+  }
+  
+  const opfPath = opfPathMatch[1];
+  const opfData = files[opfPath];
+  if (!opfData) {
+    throw new Error(`Invalid EPUB: missing OPF file at ${opfPath}`);
+  }
+  
+  const opfXML = new TextDecoder().decode(opfData);
+  const opfDir = opfPath.split('/').slice(0, -1).join('/');
+  
+  // Extract metadata
+  const titleMatch = opfXML.match(/<dc:title[^>]*>([^<]+)<\/dc:title>/);
+  const title = titleMatch?.[1] || 'Unknown Title';
+  
+  const authorMatch = opfXML.match(/<dc:creator[^>]*>([^<]+)<\/dc:creator>/);
+  const author = authorMatch?.[1];
+  
+  // Parse manifest
+  const manifest = new Map<string, string>();
+  const manifestRegex = /<item[^>]+id="([^"]+)"[^>]+href="([^"]+)"[^>]+media-type="([^"]+)"[^>]*>/g;
+  let match;
+  while ((match = manifestRegex.exec(opfXML))) {
+    const [, id, href, mediaType] = match;
+    if (mediaType === 'application/xhtml+xml' || mediaType === 'text/html') {
+      manifest.set(id, href);
+    }
+  }
+  
+  // Parse spine to get reading order
+  const spineRegex = /<itemref[^>]+idref="([^"]+)"[^>]*>/g;
+  const spineIds: string[] = [];
+  while ((match = spineRegex.exec(opfXML))) {
+    spineIds.push(match[1]);
+  }
+  
+  // Read chapters in spine order
+  const chapters: string[] = [];
+  for (const id of spineIds) {
+    const href = manifest.get(id);
+    if (!href) continue;
+    
+    // Build full path
+    const fullPath = opfDir ? `${opfDir}/${href}` : href;
+    const chapterData = files[fullPath];
+    if (!chapterData) continue;
+    
+    const chapterHTML = new TextDecoder().decode(chapterData);
+    const chapterText = extractTextFromHTML(chapterHTML);
+    
+    if (chapterText.trim()) {
+      chapters.push(chapterText);
+    }
+  }
+  
+  if (chapters.length === 0) {
+    throw new Error('No readable chapters found in EPUB');
+  }
+  
+  return {
+    title,
+    author,
+    chapters
+  };
+}
+
+/**
+ * Extract plain text from HTML
+ */
+function extractTextFromHTML(html: string): string {
+  // Remove script and style tags
+  let text = html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+  text = text.replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '');
+  
+  // Convert block elements to paragraph breaks
+  text = text.replace(/<\/?(p|div|h[1-6]|blockquote|li|br)[^>]*>/gi, '\n\n');
+  
+  // Remove all other HTML tags
+  text = text.replace(/<[^>]+>/g, '');
+  
+  // Decode HTML entities
+  text = text
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+  
+  // Clean up whitespace
+  text = text
+    .replace(/\n\n\n+/g, '\n\n')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+  
+  return text;
+}
