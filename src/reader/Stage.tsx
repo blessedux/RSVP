@@ -25,10 +25,21 @@ export function Stage({
   const [showControls, setShowControls] = useState(true);
   const timerRef = useRef<number | null>(null);
   const controlsTimeoutRef = useRef<number | null>(null);
+  const beforeRef = useRef<HTMLSpanElement>(null);
+  const wordRef = useRef<HTMLDivElement>(null);
 
   const currentToken = tokens[wordIndex] || { word: '', pauseMultiplier: 1 };
   const parts = splitWord(currentToken.word);
   const minutesLeft = getMinutesRemaining(tokens.slice(wordIndex), wpm);
+
+  // Position word so focal letter stays fixed
+  useEffect(() => {
+    if (beforeRef.current && wordRef.current) {
+      const beforeWidth = beforeRef.current.offsetWidth;
+      // Shift word left by the width of "before" part so focal letter stays centered
+      wordRef.current.style.transform = `translateX(-${beforeWidth}px)`;
+    }
+  }, [wordIndex, parts.before]);
 
   // Auto-hide controls after 2 seconds of no movement
   const resetControlsTimer = useCallback(() => {
@@ -211,8 +222,8 @@ export function Stage({
   return (
     <div className="stage" onClick={togglePlay}>
       <div className="word-container">
-        <div className="word">
-          <span className="before">{parts.before}</span>
+        <div className="word" ref={wordRef}>
+          <span className="before" ref={beforeRef}>{parts.before}</span>
           <span className="focal">{parts.focal}</span>
           <span className="after">{parts.after}</span>
         </div>

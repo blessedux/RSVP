@@ -29,8 +29,10 @@
   font-weight: 700;
   line-height: 1;
   display: flex;
-  position: relative;
+  position: absolute;
   white-space: nowrap;
+  left: 40%;
+  transition: transform 0.05s ease-out;
 }
 
 .word .before {
