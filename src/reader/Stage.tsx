@@ -38,6 +38,8 @@ export function Stage({
   const audioContextRef = useRef<AudioContext | null>(null);
   const paperBufferRef = useRef<AudioBuffer | null>(null);
   const woodBlockBufferRef = useRef<AudioBuffer | null>(null);
+  const lastPaperPlayRef = useRef<number>(0);
+  const lastWoodBlockPlayRef = useRef<number>(0);
 
   const currentToken = tokens[wordIndex] || { word: '', pauseMultiplier: 1 };
   const parts = splitWord(currentToken.word);
@@ -112,9 +114,17 @@ export function Stage({
     }
   }, [isPlaying]);
 
-  // Play paper sound for scroll feedback - instant playback with Web Audio API
+  // Play paper sound for scroll feedback - prevents overlapping
   const playPaperSound = useCallback(() => {
     if (!audioContextRef.current || !paperBufferRef.current) return;
+    
+    // Prevent playing too rapidly - wait for sound to finish
+    const now = Date.now();
+    const soundDuration = (paperBufferRef.current.duration * 1000); // Convert to ms
+    if (now - lastPaperPlayRef.current < soundDuration) {
+      return; // Skip if still playing
+    }
+    lastPaperPlayRef.current = now;
     
     try {
       const source = audioContextRef.current.createBufferSource();
@@ -123,17 +133,28 @@ export function Stage({
       source.buffer = paperBufferRef.current;
       source.connect(gainNode);
       gainNode.connect(audioContextRef.current.destination);
-      gainNode.gain.value = 0.3;
+      
+      // Lower volume and ensure original playback rate
+      gainNode.gain.value = 0.15;
+      source.playbackRate.value = 1.0; // Original pitch/speed
       
       source.start(0);
     } catch (error) {
-      // Ignore playback errors
+      console.error('Paper sound error:', error);
     }
   }, []);
 
-  // Play wood block sound for play/pause feedback - instant playback
+  // Play wood block sound for play/pause feedback
   const playWoodBlockSound = useCallback(() => {
     if (!audioContextRef.current || !woodBlockBufferRef.current) return;
+    
+    // Prevent overlapping wood block sounds
+    const now = Date.now();
+    const soundDuration = (woodBlockBufferRef.current.duration * 1000);
+    if (now - lastWoodBlockPlayRef.current < soundDuration) {
+      return;
+    }
+    lastWoodBlockPlayRef.current = now;
     
     try {
       const source = audioContextRef.current.createBufferSource();
@@ -142,11 +163,14 @@ export function Stage({
       source.buffer = woodBlockBufferRef.current;
       source.connect(gainNode);
       gainNode.connect(audioContextRef.current.destination);
-      gainNode.gain.value = 0.3;
+      
+      // Lower volume and ensure original playback rate
+      gainNode.gain.value = 0.15;
+      source.playbackRate.value = 1.0; // Original pitch/speed
       
       source.start(0);
     } catch (error) {
-      // Ignore playback errors
+      console.error('Wood block sound error:', error);
     }
   }, []);
 
