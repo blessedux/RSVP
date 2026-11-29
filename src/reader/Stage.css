@@ -47,8 +47,6 @@
 
 .left-column {
   justify-content: center;
-  /* Subtle arc: rotate left word slightly clockwise */
-  transform: rotate(1.5deg) translateY(1rem);
 }
 
 /* Add blur overlay to left edge of left column */
@@ -82,8 +80,6 @@
 
 .right-column {
   justify-content: center;
-  /* Subtle arc: rotate right word slightly counter-clockwise */
-  transform: rotate(-1.5deg) translateY(1rem);
 }
 
 /* Add blur overlay to right edge of right column */
@@ -231,4 +227,103 @@
   color: rgba(255, 255, 255, 0.4);
   text-align: center;
   margin-top: 0.5rem;
+}
+
+/* Chapter List Overlay */
+.chapter-list-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.chapter-list {
+  background: #1a1a1a;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 600px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.chapter-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.chapter-list-header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  transition: color 0.2s;
+}
+
+.close-btn:hover {
+  color: #fff;
+}
+
+.chapter-list-content {
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.chapter-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  margin-bottom: 0.5rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.8);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+}
+
+.chapter-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.chapter-item.current {
+  background: rgba(255, 0, 0, 0.1);
+  border-color: rgba(255, 0, 0, 0.3);
+  color: #fff;
+}
+
+.chapter-title {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.chapter-words {
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.5);
 }

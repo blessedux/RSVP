@@ -81,6 +81,7 @@ function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
   // Read chapters in spine order
   const chapters: string[] = [];
   const chapterTitles: Chapter[] = [];
+  let cumulativeWordIndex = 0;
   
   for (let i = 0; i < spineIds.length; i++) {
     const id = spineIds[i];
@@ -102,11 +103,16 @@ function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
         ? firstLine 
         : `Chapter ${chapters.length + 1}`;
       
+      // Count words in this chapter
+      const wordCount = chapterText.split(/\s+/).filter(w => w.length > 0).length;
+      
       chapterTitles.push({
         title: chapterTitle,
-        index: chapters.length
+        index: cumulativeWordIndex,
+        wordCount
       });
       
+      cumulativeWordIndex += wordCount;
       chapters.push(chapterText);
     }
   }

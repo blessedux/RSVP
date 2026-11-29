@@ -247,6 +247,7 @@ function App() {
       <Stage
         tokens={tokens}
         chapterTitle={readerState.book.title}
+        chapters={readerState.book.chapters}
         onExit={handleExitReader}
         initialWordIndex={readerState.book.position.word}
         initialWPM={readerState.book.wpm}

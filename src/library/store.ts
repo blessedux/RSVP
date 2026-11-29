@@ -4,27 +4,9 @@
 
 import { BaseDirectory, exists, readTextFile, writeTextFile, mkdir, writeFile } from '@tauri-apps/plugin-fs';
 import { ImportResult } from '../import/text';
+import { Book, LibraryIndex, BookPosition } from './types';
 
-export interface BookPosition {
-  chapter: number;
-  word: number;
-}
-
-export interface Book {
-  id: string;
-  title: string;
-  author?: string;
-  format: 'epub' | 'pdf' | 'txt' | 'md' | 'paste';
-  wordCount: number;
-  chapterCount: number;
-  position: BookPosition;
-  wpm: number;
-  addedAt: number;
-}
-
-export interface LibraryIndex {
-  books: Book[];
-}
+export type { Book, LibraryIndex, BookPosition };
 
 const LIBRARY_INDEX_PATH = 'library/index.json';
 const LIBRARY_BOOKS_DIR = 'library/books';
@@ -124,6 +106,7 @@ export async function addBook(
     format,
     wordCount,
     chapterCount: importResult.chapters.length,
+    chapters: importResult.chapterTitles, // Add chapter navigation data
     position: { chapter: 0, word: 0 },
     wpm: 250,
     addedAt: Date.now()

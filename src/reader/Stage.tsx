@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react
 import { Token } from './tokenize';
 import { splitWord } from './orp';
 import { getTokenDuration, getMinutesRemaining, adjustWPM } from './clock';
+import { Chapter } from '../library/types';
 import './Stage.css';
 
 interface StageProps {
   tokens: Token[];
   chapterTitle: string;
+  chapters?: Chapter[];
   onExit: () => void;
   initialWordIndex?: number;
   initialWPM?: number;
@@ -14,7 +16,8 @@ interface StageProps {
 
 export function Stage({ 
   tokens, 
-  chapterTitle, 
+  chapterTitle,
+  chapters,
   onExit, 
   initialWordIndex = 0,
   initialWPM = 250 
@@ -24,6 +27,7 @@ export function Stage({
   const [isPlaying, setIsPlaying] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [showContext, setShowContext] = useState(false);
+  const [showChapterList, setShowChapterList] = useState(false);
   const [fontSize, setFontSize] = useState(6); // rem units, default 6rem
   const timerRef = useRef<number | null>(null);
   const controlsTimeoutRef = useRef<number | null>(null);
@@ -156,6 +160,24 @@ export function Stage({
     setShowControls(true);
   }, []);
 
+  // Toggle chapter list
+  const toggleChapterList = useCallback(() => {
+    setShowChapterList(prev => !prev);
+    setShowControls(true);
+    if (!showChapterList) {
+      setIsPlaying(false); // Pause when opening chapter list
+    }
+  }, [showChapterList]);
+
+  // Jump to chapter
+  const goToChapter = useCallback((chapterIndex: number) => {
+    if (chapters && chapters[chapterIndex]) {
+      const chapter = chapters[chapterIndex];
+      goToWord(chapter.index);
+      setShowChapterList(false);
+    }
+  }, [chapters, goToWord]);
+
   // Keyboard controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -185,6 +207,11 @@ export function Stage({
           e.preventDefault();
           toggleContext();
           break;
+        case 'i':
+        case 'I':
+          e.preventDefault();
+          toggleChapterList();
+          break;
         case '=':
         case '+':
           e.preventDefault();
@@ -197,14 +224,18 @@ export function Stage({
           break;
         case 'Escape':
           e.preventDefault();
-          onExit();
+          if (showChapterList) {
+            setShowChapterList(false);
+          } else {
+            onExit();
+          }
           break;
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, goToSentence, changeSpeed, changeFontSize, toggleContext, onExit]);
+  }, [togglePlay, goToSentence, changeSpeed, changeFontSize, toggleContext, toggleChapterList, showChapterList, onExit]);
 
   // Mouse movement shows controls
   useEffect(() => {
@@ -299,6 +330,36 @@ export function Stage({
         )}
       </div>
 
+      {/* Chapter Navigation */}
+      {showChapterList && chapters && chapters.length > 0 && (
+        <div className="chapter-list-overlay" onClick={() => setShowChapterList(false)}>
+          <div className="chapter-list" onClick={(e) => e.stopPropagation()}>
+            <div className="chapter-list-header">
+              <h2>Table of Contents</h2>
+              <button onClick={() => setShowChapterList(false)} className="close-btn">✕</button>
+            </div>
+            <div className="chapter-list-content">
+              {chapters.map((chapter, idx) => {
+                const isCurrentChapter = wordIndex >= chapter.index && 
+                  (idx === chapters.length - 1 || wordIndex < chapters[idx + 1].index);
+                return (
+                  <button
+                    key={idx}
+                    className={`chapter-item ${isCurrentChapter ? 'current' : ''}`}
+                    onClick={() => goToChapter(idx)}
+                  >
+                    <span className="chapter-title">{chapter.title}</span>
+                    {chapter.wordCount && (
+                      <span className="chapter-words">{chapter.wordCount.toLocaleString()} words</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className={`controls ${showControls ? 'visible' : 'hidden'}`}>
         <div className="meta">
           <span className="chapter">{chapterTitle}</span>
@@ -318,7 +379,7 @@ export function Stage({
         </div>
 
         <div className="help">
-          SPACE: play/pause · ← →: prev/next sentence · ↑ ↓: speed · +/−: zoom · C: context {showContext ? 'on' : 'off'} · ESC: exit
+          SPACE: play/pause · ← →: prev/next sentence · ↑ ↓: speed · +/−: zoom · C: context {showContext ? 'on' : 'off'} · I: index · ESC: exit
         </div>
       </div>
     </div>
