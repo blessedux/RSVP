@@ -126,6 +126,12 @@ function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
     const chapterHTML = new TextDecoder().decode(chapterData);
     const chapterText = extractTextFromHTML(chapterHTML);
     
+    // Debug logging
+    console.log(`Chapter ${i}: ${chapterText.length} chars extracted from ${fullPath}`);
+    if (chapterText.length > 0) {
+      console.log(`  First 100 chars: ${chapterText.slice(0, 100)}`);
+    }
+    
     if (chapterText.trim()) {
       // Extract chapter title from HTML - try multiple strategies
       let chapterTitle = '';
@@ -183,6 +189,10 @@ function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
     const fileList = Object.keys(files).slice(0, 10).join(', ');
     throw new Error(`No readable chapters found in EPUB. Found ${spineIds.length} spine items, ${manifest.size} manifest items. Files: ${fileList}...`);
   }
+  
+  const totalWords = chapters.reduce((sum, ch) => sum + ch.split(/\s+/).filter(w => w.length > 0).length, 0);
+  console.log(`✅ EPUB parsed: ${chapters.length} chapters, ${totalWords} total words`);
+  console.log('Chapter titles:', chapterTitles.map(c => c.title).slice(0, 5), '...');
   
   return {
     title,

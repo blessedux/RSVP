@@ -269,8 +269,31 @@ function App() {
 
   if (view === 'reader' && readerState) {
     // Tokenize current chapter
-    const chapterTokens = tokenizeChapters([readerState.chapters[readerState.currentChapter]]);
+    const chapterText = readerState.chapters[readerState.currentChapter];
+    console.log(`📖 Opening chapter ${readerState.currentChapter}, length: ${chapterText?.length || 0} chars`);
+    
+    const chapterTokens = tokenizeChapters([chapterText || '']);
     const tokens = chapterTokens[0] || [];
+    
+    console.log(`🎯 Tokenized into ${tokens.length} words`);
+    
+    if (tokens.length === 0) {
+      return (
+        <div style={{ 
+          display: 'flex', 
+          flexDirection: 'column',
+          alignItems: 'center', 
+          justifyContent: 'center', 
+          minHeight: '100vh',
+          background: '#000',
+          color: '#fff',
+          gap: '1rem'
+        }}>
+          <p>No content found in this chapter</p>
+          <button onClick={handleExitReader}>Back to Library</button>
+        </div>
+      );
+    }
 
     return (
       <Stage
