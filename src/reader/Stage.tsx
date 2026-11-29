@@ -38,8 +38,6 @@ export function Stage({
   const audioContextRef = useRef<AudioContext | null>(null);
   const paperBufferRef = useRef<AudioBuffer | null>(null);
   const woodBlockBufferRef = useRef<AudioBuffer | null>(null);
-  const lastPaperPlayRef = useRef<number>(0);
-  const lastWoodBlockPlayRef = useRef<number>(0);
 
   const currentToken = tokens[wordIndex] || { word: '', pauseMultiplier: 1 };
   const parts = splitWord(currentToken.word);
@@ -114,17 +112,9 @@ export function Stage({
     }
   }, [isPlaying]);
 
-  // Play paper sound for scroll feedback - prevents overlapping
+  // Play paper sound for scroll feedback - macOS-style haptic ticking
   const playPaperSound = useCallback(() => {
     if (!audioContextRef.current || !paperBufferRef.current) return;
-    
-    // Prevent playing too rapidly - wait for sound to finish
-    const now = Date.now();
-    const soundDuration = (paperBufferRef.current.duration * 1000); // Convert to ms
-    if (now - lastPaperPlayRef.current < soundDuration) {
-      return; // Skip if still playing
-    }
-    lastPaperPlayRef.current = now;
     
     try {
       const source = audioContextRef.current.createBufferSource();
@@ -134,8 +124,8 @@ export function Stage({
       source.connect(gainNode);
       gainNode.connect(audioContextRef.current.destination);
       
-      // Lower volume and ensure original playback rate
-      gainNode.gain.value = 0.15;
+      // Allow overlapping for rapid fire ticking like macOS
+      gainNode.gain.value = 0.2;
       source.playbackRate.value = 1.0; // Original pitch/speed
       
       source.start(0);
@@ -148,14 +138,6 @@ export function Stage({
   const playWoodBlockSound = useCallback(() => {
     if (!audioContextRef.current || !woodBlockBufferRef.current) return;
     
-    // Prevent overlapping wood block sounds
-    const now = Date.now();
-    const soundDuration = (woodBlockBufferRef.current.duration * 1000);
-    if (now - lastWoodBlockPlayRef.current < soundDuration) {
-      return;
-    }
-    lastWoodBlockPlayRef.current = now;
-    
     try {
       const source = audioContextRef.current.createBufferSource();
       const gainNode = audioContextRef.current.createGain();
@@ -164,8 +146,7 @@ export function Stage({
       source.connect(gainNode);
       gainNode.connect(audioContextRef.current.destination);
       
-      // Lower volume and ensure original playback rate
-      gainNode.gain.value = 0.15;
+      gainNode.gain.value = 0.2;
       source.playbackRate.value = 1.0; // Original pitch/speed
       
       source.start(0);
