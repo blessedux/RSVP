@@ -21,6 +21,14 @@
   gap: 3rem;
   flex: 1;
   justify-content: center;
+  position: relative;
+}
+
+.context-container {
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  position: relative;
 }
 
 .word {
@@ -53,9 +61,28 @@
   color: #fff;
 }
 
-/* Keep focal letter pinned at a fixed point */
-.word-container {
+/* Context words (previous/next) */
+.context-word {
+  font-family: 'Iowan Old Style', 'Palatino', 'Georgia', serif;
+  font-size: 6rem;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.4);
+  opacity: 0.6;
   position: relative;
+  white-space: nowrap;
+}
+
+.prev-word {
+  /* Blur out the left edge */
+  mask-image: linear-gradient(to right, transparent, black 20%, black 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 20%, black 100%);
+}
+
+.next-word {
+  /* Blur out the right edge */
+  mask-image: linear-gradient(to left, transparent, black 20%, black 100%);
+  -webkit-mask-image: linear-gradient(to left, transparent, black 20%, black 100%);
 }
 
 .sentence-preview {

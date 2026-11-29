@@ -2,10 +2,13 @@
  * Import plain text and Markdown files
  */
 
+import { Chapter } from '../library/types';
+
 export interface ImportResult {
   title: string;
   author?: string;
   chapters: string[];
+  chapterTitles?: Chapter[];
 }
 
 /**

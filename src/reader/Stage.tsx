@@ -23,6 +23,7 @@ export function Stage({
   const [wpm, setWPM] = useState(initialWPM);
   const [isPlaying, setIsPlaying] = useState(false);
   const [showControls, setShowControls] = useState(true);
+  const [showContext, setShowContext] = useState(false);
   const timerRef = useRef<number | null>(null);
   const controlsTimeoutRef = useRef<number | null>(null);
   const beforeRef = useRef<HTMLSpanElement>(null);
@@ -31,6 +32,10 @@ export function Stage({
   const currentToken = tokens[wordIndex] || { word: '', pauseMultiplier: 1 };
   const parts = splitWord(currentToken.word);
   const minutesLeft = getMinutesRemaining(tokens.slice(wordIndex), wpm);
+  
+  // Context words (previous and next)
+  const prevWord = wordIndex > 0 ? tokens[wordIndex - 1]?.word : '';
+  const nextWord = wordIndex < tokens.length - 1 ? tokens[wordIndex + 1]?.word : '';
 
   // Position word BEFORE paint so it never appears in wrong position
   // useLayoutEffect runs synchronously after DOM mutations but before paint
@@ -130,6 +135,12 @@ export function Stage({
     setShowControls(true);
   }, []);
 
+  // Toggle context window
+  const toggleContext = useCallback(() => {
+    setShowContext(prev => !prev);
+    setShowControls(true);
+  }, []);
+
   // Keyboard controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -154,6 +165,11 @@ export function Stage({
           e.preventDefault();
           changeSpeed(-25);
           break;
+        case 'c':
+        case 'C':
+          e.preventDefault();
+          toggleContext();
+          break;
         case 'Escape':
           e.preventDefault();
           onExit();
@@ -163,7 +179,7 @@ export function Stage({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, goToSentence, changeSpeed, onExit]);
+  }, [togglePlay, goToSentence, changeSpeed, toggleContext, onExit]);
 
   // Mouse movement shows controls
   useEffect(() => {
@@ -225,11 +241,33 @@ export function Stage({
   return (
     <div className="stage" onClick={togglePlay}>
       <div className="word-container">
-        <div className="word" ref={wordRef}>
-          <span className="before" ref={beforeRef}>{parts.before}</span>
-          <span className="focal">{parts.focal}</span>
-          <span className="after">{parts.after}</span>
-        </div>
+        {showContext && (
+          <div className="context-container">
+            {prevWord && (
+              <div className="context-word prev-word">
+                {prevWord}
+              </div>
+            )}
+            <div className="word" ref={wordRef}>
+              <span className="before" ref={beforeRef}>{parts.before}</span>
+              <span className="focal">{parts.focal}</span>
+              <span className="after">{parts.after}</span>
+            </div>
+            {nextWord && (
+              <div className="context-word next-word">
+                {nextWord}
+              </div>
+            )}
+          </div>
+        )}
+        
+        {!showContext && (
+          <div className="word" ref={wordRef}>
+            <span className="before" ref={beforeRef}>{parts.before}</span>
+            <span className="focal">{parts.focal}</span>
+            <span className="after">{parts.after}</span>
+          </div>
+        )}
         
         {!isPlaying && (
           <div className="sentence-preview">
@@ -257,7 +295,7 @@ export function Stage({
         </div>
 
         <div className="help">
-          SPACE: play/pause · ← →: prev/next sentence · ↑ ↓: speed · ESC: exit
+          SPACE: play/pause · ← →: prev/next sentence · ↑ ↓: speed · C: context {showContext ? 'on' : 'off'} · ESC: exit
         </div>
       </div>
     </div>

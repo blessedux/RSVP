@@ -4,6 +4,7 @@
 
 import { unzip } from 'fflate';
 import { ImportResult } from './text';
+import { Chapter } from '../library/types';
 
 /**
  * Import an EPUB file
@@ -79,7 +80,10 @@ function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
   
   // Read chapters in spine order
   const chapters: string[] = [];
-  for (const id of spineIds) {
+  const chapterTitles: Chapter[] = [];
+  
+  for (let i = 0; i < spineIds.length; i++) {
+    const id = spineIds[i];
     const href = manifest.get(id);
     if (!href) continue;
     
@@ -92,6 +96,17 @@ function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
     const chapterText = extractTextFromHTML(chapterHTML);
     
     if (chapterText.trim()) {
+      // Extract chapter title from first line or heading
+      const firstLine = chapterText.split('\n')[0]?.trim() || '';
+      const chapterTitle = firstLine.length > 0 && firstLine.length < 100 
+        ? firstLine 
+        : `Chapter ${chapters.length + 1}`;
+      
+      chapterTitles.push({
+        title: chapterTitle,
+        index: chapters.length
+      });
+      
       chapters.push(chapterText);
     }
   }
@@ -103,7 +118,8 @@ function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
   return {
     title,
     author,
-    chapters
+    chapters,
+    chapterTitles
   };
 }
 
