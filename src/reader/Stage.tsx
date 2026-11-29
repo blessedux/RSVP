@@ -35,7 +35,7 @@ export function Stage({
   const wordRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<number | null>(null);
   const lastScrollTimeRef = useRef<number>(0);
-  const audioContextRef = useRef<AudioContext | null>(null);
+  const clickAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const currentToken = tokens[wordIndex] || { word: '', pauseMultiplier: 1 };
   const parts = splitWord(currentToken.word);
@@ -167,29 +167,19 @@ export function Stage({
     setShowControls(true);
   }, []);
 
-  // Play woody click sound for scroll feedback
+  // Play click sound for scroll feedback
   const playClickSound = useCallback(() => {
-    if (!audioContextRef.current) {
-      audioContextRef.current = new AudioContext();
+    if (!clickAudioRef.current) {
+      // Lazy load the audio file
+      clickAudioRef.current = new Audio(new URL('../assets/click.wav', import.meta.url).href);
+      clickAudioRef.current.volume = 0.3;
     }
     
-    const ctx = audioContextRef.current;
-    const oscillator = ctx.createOscillator();
-    const gainNode = ctx.createGain();
-    
-    oscillator.connect(gainNode);
-    gainNode.connect(ctx.destination);
-    
-    // Woody click sound - lower frequency, sharp attack
-    oscillator.frequency.value = 200; // Lower, woodier tone
-    oscillator.type = 'square'; // More percussive
-    
-    // Very sharp attack and decay for woody click
-    gainNode.gain.setValueAtTime(0.15, ctx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.015);
-    
-    oscillator.start(ctx.currentTime);
-    oscillator.stop(ctx.currentTime + 0.015);
+    // Reset and play
+    clickAudioRef.current.currentTime = 0;
+    clickAudioRef.current.play().catch(() => {
+      // Ignore if audio fails (e.g., user hasn't interacted yet)
+    });
   }, []);
 
   // Toggle context window
@@ -295,9 +285,9 @@ export function Stage({
       
       // Calculate scroll velocity (faster scroll = more words skipped)
       // deltaY is typically 100 for one "notch" of scroll
-      // Higher threshold makes it less sensitive - easier to scroll one word
+      // Very high threshold for precise one-word scrolling
       const scrollSpeed = Math.abs(e.deltaY);
-      const wordsToSkip = Math.max(1, Math.floor(scrollSpeed / 150));
+      const wordsToSkip = Math.max(1, Math.floor(scrollSpeed / 400));
       
       // Direction: negative deltaY = scroll up = go back
       const direction = e.deltaY < 0 ? -1 : 1;
