@@ -4,11 +4,12 @@ import './Library.css';
 interface LibraryProps {
   books: Book[];
   onSelectBook: (book: Book) => void;
+  onDeleteBook: (bookId: string) => void;
   onImport: () => void;
   onPaste: () => void;
 }
 
-export function Library({ books, onSelectBook, onImport, onPaste }: LibraryProps) {
+export function Library({ books, onSelectBook, onDeleteBook, onImport, onPaste }: LibraryProps) {
 
   if (books.length === 0) {
     return (
@@ -57,28 +58,40 @@ export function Library({ books, onSelectBook, onImport, onPaste }: LibraryProps
             <div
               key={book.id}
               className="book-item"
-              onClick={() => onSelectBook(book)}
             >
-              <div className="book-info">
-                <h3 className="book-title">{book.title}</h3>
-                {book.author && <p className="book-author">{book.author}</p>}
-                <div className="book-meta">
-                  <span>{book.format.toUpperCase()}</span>
-                  <span>·</span>
-                  <span>{book.wordCount.toLocaleString()} words</span>
-                  <span>·</span>
-                  <span>{minutesLeft} min left</span>
-                </div>
-              </div>
+              <button
+                className="delete-book-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDeleteBook(book.id);
+                }}
+                title="Delete book"
+              >
+                ✕
+              </button>
               
-              <div className="book-progress">
-                <div className="progress-bar">
-                  <div 
-                    className="progress-fill" 
-                    style={{ width: `${progress}%` }}
-                  />
+              <div className="book-content" onClick={() => onSelectBook(book)}>
+                <div className="book-info">
+                  <h3 className="book-title">{book.title}</h3>
+                  {book.author && <p className="book-author">{book.author}</p>}
+                  <div className="book-meta">
+                    <span>{book.format.toUpperCase()}</span>
+                    <span>·</span>
+                    <span>{book.wordCount.toLocaleString()} words</span>
+                    <span>·</span>
+                    <span>{minutesLeft} min left</span>
+                  </div>
                 </div>
-                <span className="progress-text">{progress}%</span>
+                
+                <div className="book-progress">
+                  <div className="progress-bar">
+                    <div 
+                      className="progress-fill" 
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                  <span className="progress-text">{progress}%</span>
+                </div>
               </div>
             </div>
           );

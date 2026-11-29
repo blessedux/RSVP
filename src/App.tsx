@@ -7,7 +7,8 @@ import {
   initLibrary, 
   readLibrary, 
   addBook, 
-  loadChapters, 
+  loadChapters,
+  deleteBook,
   Book
 } from './library/store';
 import { tokenizeChapters } from './reader/tokenize';
@@ -59,6 +60,22 @@ function App() {
     
     init();
   }, []);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd+I (Mac) or Ctrl+I (Windows/Linux) to import
+      if ((e.metaKey || e.ctrlKey) && e.key === 'i') {
+        e.preventDefault();
+        if (view === 'library') {
+          handleImport();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [view]);
 
   // Import file
   const handleImport = async () => {
@@ -142,6 +159,18 @@ function App() {
       setError(err instanceof Error ? err.message : 'Failed to paste text');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Delete book
+  const handleDeleteBook = async (bookId: string) => {
+    try {
+      await deleteBook(bookId);
+      const library = await readLibrary();
+      setBooks(library.books);
+    } catch (err) {
+      console.error('Failed to delete book:', err);
+      setError('Failed to delete book');
     }
   };
 
@@ -259,6 +288,7 @@ function App() {
     <Library
       books={books}
       onSelectBook={openBook}
+      onDeleteBook={handleDeleteBook}
       onImport={handleImport}
       onPaste={handlePaste}
     />

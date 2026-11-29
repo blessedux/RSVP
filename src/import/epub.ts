@@ -88,9 +88,28 @@ function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
     const href = manifest.get(id);
     if (!href) continue;
     
-    // Build full path
-    const fullPath = opfDir ? `${opfDir}/${href}` : href;
-    const chapterData = files[fullPath];
+    // Build full path - try multiple variations
+    let fullPath = opfDir ? `${opfDir}/${href}` : href;
+    let chapterData = files[fullPath];
+    
+    // Try URL-decoded version if first attempt fails
+    if (!chapterData) {
+      fullPath = decodeURIComponent(fullPath);
+      chapterData = files[fullPath];
+    }
+    
+    // Try looking for the file in the files object with different paths
+    if (!chapterData) {
+      // Try finding by filename only
+      const filename = href.split('/').pop();
+      for (const [path, data] of Object.entries(files)) {
+        if (path.endsWith(filename || '')) {
+          chapterData = data;
+          break;
+        }
+      }
+    }
+    
     if (!chapterData) continue;
     
     const chapterHTML = new TextDecoder().decode(chapterData);
@@ -118,7 +137,9 @@ function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
   }
   
   if (chapters.length === 0) {
-    throw new Error('No readable chapters found in EPUB');
+    // Provide more helpful error info
+    const fileList = Object.keys(files).slice(0, 10).join(', ');
+    throw new Error(`No readable chapters found in EPUB. Found ${spineIds.length} spine items, ${manifest.size} manifest items. Files: ${fileList}...`);
   }
   
   return {
