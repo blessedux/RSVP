@@ -33,8 +33,12 @@
   white-space: nowrap;
   /* Fixed pixel position for focal point - centered horizontally */
   left: 50%;
-  /* No transition - instant positioning */
-  will-change: transform;
+  /* Start invisible, fade in after positioned */
+  opacity: 0;
+  /* Smooth opacity transition for word changes */
+  transition: opacity 0.08s ease-in;
+  /* Optimize performance */
+  will-change: transform, opacity;
 }
 
 .word .before {

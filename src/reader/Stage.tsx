@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { Token } from './tokenize';
 import { splitWord } from './orp';
 import { getTokenDuration, getMinutesRemaining, adjustWPM } from './clock';
@@ -32,17 +32,15 @@ export function Stage({
   const parts = splitWord(currentToken.word);
   const minutesLeft = getMinutesRemaining(tokens.slice(wordIndex), wpm);
 
-  // Position word so focal letter stays fixed at exact pixel position
-  useEffect(() => {
+  // Position word BEFORE paint so it never appears in wrong position
+  // useLayoutEffect runs synchronously after DOM mutations but before paint
+  useLayoutEffect(() => {
     if (beforeRef.current && wordRef.current) {
       const beforeWidth = beforeRef.current.getBoundingClientRect().width;
-      // Instantly shift word left so focal letter lands at fixed point
-      // Use requestAnimationFrame to ensure this happens before paint
-      requestAnimationFrame(() => {
-        if (wordRef.current) {
-          wordRef.current.style.transform = `translateX(-${beforeWidth}px)`;
-        }
-      });
+      // Set transform immediately - this happens before the browser paints
+      wordRef.current.style.transform = `translateX(-${beforeWidth}px)`;
+      // Fade in after positioning
+      wordRef.current.style.opacity = '1';
     }
   }, [wordIndex, parts.before, parts.focal, parts.after]);
 
