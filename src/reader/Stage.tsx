@@ -33,6 +33,9 @@ export function Stage({
   const controlsTimeoutRef = useRef<number | null>(null);
   const beforeRef = useRef<HTMLSpanElement>(null);
   const wordRef = useRef<HTMLDivElement>(null);
+  const scrollTimeoutRef = useRef<number | null>(null);
+  const lastScrollTimeRef = useRef<number>(0);
+  const audioContextRef = useRef<AudioContext | null>(null);
 
   const currentToken = tokens[wordIndex] || { word: '', pauseMultiplier: 1 };
   const parts = splitWord(currentToken.word);
@@ -164,6 +167,30 @@ export function Stage({
     setShowControls(true);
   }, []);
 
+  // Play click sound for scroll feedback
+  const playClickSound = useCallback(() => {
+    if (!audioContextRef.current) {
+      audioContextRef.current = new AudioContext();
+    }
+    
+    const ctx = audioContextRef.current;
+    const oscillator = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    
+    // Short, sharp click sound
+    oscillator.frequency.value = 1000;
+    oscillator.type = 'sine';
+    
+    gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.02);
+    
+    oscillator.start(ctx.currentTime);
+    oscillator.stop(ctx.currentTime + 0.02);
+  }, []);
+
   // Toggle context window
   const toggleContext = useCallback(() => {
     setShowContext(prev => !prev);
@@ -256,6 +283,54 @@ export function Stage({
     window.addEventListener('mousemove', handleMouseMove);
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, [resetControlsTimer]);
+
+  // Scroll wheel navigation with speed-based feedback
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      
+      const now = Date.now();
+      lastScrollTimeRef.current = now;
+      
+      // Calculate scroll velocity (faster scroll = more words skipped)
+      // deltaY is typically 100 for one "notch" of scroll
+      const scrollSpeed = Math.abs(e.deltaY);
+      const wordsToSkip = Math.max(1, Math.floor(scrollSpeed / 50));
+      
+      // Direction: negative deltaY = scroll up = go back
+      const direction = e.deltaY < 0 ? -1 : 1;
+      const newIndex = Math.max(0, Math.min(tokens.length - 1, wordIndex + (direction * wordsToSkip)));
+      
+      if (newIndex !== wordIndex) {
+        setWordIndex(newIndex);
+        playClickSound();
+        setShowControls(true);
+        
+        // Pause playback when scrolling
+        if (isPlaying) {
+          setIsPlaying(false);
+        }
+      }
+      
+      // Clear any existing scroll timeout
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+      
+      // Auto-resume after 1 second of no scrolling (optional)
+      scrollTimeoutRef.current = window.setTimeout(() => {
+        // Could auto-resume here if desired
+      }, 1000);
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      window.removeEventListener('wheel', handleWheel);
+      if (scrollTimeoutRef.current) {
+        clearTimeout(scrollTimeoutRef.current);
+      }
+    };
+  }, [wordIndex, tokens.length, isPlaying, playClickSound]);
 
   // Playback timer
   useEffect(() => {
