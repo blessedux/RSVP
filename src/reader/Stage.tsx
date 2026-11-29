@@ -35,11 +35,38 @@ export function Stage({
   const wordRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<number | null>(null);
   const lastScrollTimeRef = useRef<number>(0);
-  const woodBlockAudioRef = useRef<HTMLAudioElement | null>(null);
-  const paperAudioRef = useRef<HTMLAudioElement | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const paperBufferRef = useRef<AudioBuffer | null>(null);
+  const woodBlockBufferRef = useRef<AudioBuffer | null>(null);
 
   const currentToken = tokens[wordIndex] || { word: '', pauseMultiplier: 1 };
   const parts = splitWord(currentToken.word);
+
+  // Preload audio files on mount
+  useEffect(() => {
+    const loadAudio = async () => {
+      try {
+        audioContextRef.current = new AudioContext();
+        const ctx = audioContextRef.current;
+
+        // Load paper sound
+        const paperResponse = await fetch(new URL('../assets/paper.wav', import.meta.url).href);
+        const paperArrayBuffer = await paperResponse.arrayBuffer();
+        paperBufferRef.current = await ctx.decodeAudioData(paperArrayBuffer);
+
+        // Load wood block sound
+        const woodResponse = await fetch(new URL('../assets/click.wav', import.meta.url).href);
+        const woodArrayBuffer = await woodResponse.arrayBuffer();
+        woodBlockBufferRef.current = await ctx.decodeAudioData(woodArrayBuffer);
+
+        console.log('🔊 Audio samples preloaded');
+      } catch (error) {
+        console.error('Failed to preload audio:', error);
+      }
+    };
+
+    loadAudio();
+  }, []);
 
   // Debug: Log chapters when component mounts
   useEffect(() => {
@@ -85,30 +112,42 @@ export function Stage({
     }
   }, [isPlaying]);
 
-  // Play paper sound for scroll feedback
+  // Play paper sound for scroll feedback - instant playback with Web Audio API
   const playPaperSound = useCallback(() => {
-    if (!paperAudioRef.current) {
-      paperAudioRef.current = new Audio(new URL('../assets/paper.wav', import.meta.url).href);
-      paperAudioRef.current.volume = 0.3;
-    }
+    if (!audioContextRef.current || !paperBufferRef.current) return;
     
-    paperAudioRef.current.currentTime = 0;
-    paperAudioRef.current.play().catch(() => {
-      // Ignore if audio fails
-    });
+    try {
+      const source = audioContextRef.current.createBufferSource();
+      const gainNode = audioContextRef.current.createGain();
+      
+      source.buffer = paperBufferRef.current;
+      source.connect(gainNode);
+      gainNode.connect(audioContextRef.current.destination);
+      gainNode.gain.value = 0.3;
+      
+      source.start(0);
+    } catch (error) {
+      // Ignore playback errors
+    }
   }, []);
 
-  // Play wood block sound for play/pause feedback
+  // Play wood block sound for play/pause feedback - instant playback
   const playWoodBlockSound = useCallback(() => {
-    if (!woodBlockAudioRef.current) {
-      woodBlockAudioRef.current = new Audio(new URL('../assets/click.wav', import.meta.url).href);
-      woodBlockAudioRef.current.volume = 0.3;
-    }
+    if (!audioContextRef.current || !woodBlockBufferRef.current) return;
     
-    woodBlockAudioRef.current.currentTime = 0;
-    woodBlockAudioRef.current.play().catch(() => {
-      // Ignore if audio fails
-    });
+    try {
+      const source = audioContextRef.current.createBufferSource();
+      const gainNode = audioContextRef.current.createGain();
+      
+      source.buffer = woodBlockBufferRef.current;
+      source.connect(gainNode);
+      gainNode.connect(audioContextRef.current.destination);
+      gainNode.gain.value = 0.3;
+      
+      source.start(0);
+    } catch (error) {
+      // Ignore playback errors
+    }
   }, []);
 
   // Play/pause
