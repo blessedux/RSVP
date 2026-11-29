@@ -35,7 +35,8 @@ export function Stage({
   const wordRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<number | null>(null);
   const lastScrollTimeRef = useRef<number>(0);
-  const clickAudioRef = useRef<HTMLAudioElement | null>(null);
+  const woodBlockAudioRef = useRef<HTMLAudioElement | null>(null);
+  const paperAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const currentToken = tokens[wordIndex] || { word: '', pauseMultiplier: 1 };
   const parts = splitWord(currentToken.word);
@@ -84,11 +85,38 @@ export function Stage({
     }
   }, [isPlaying]);
 
+  // Play paper sound for scroll feedback
+  const playPaperSound = useCallback(() => {
+    if (!paperAudioRef.current) {
+      paperAudioRef.current = new Audio(new URL('../assets/paper.wav', import.meta.url).href);
+      paperAudioRef.current.volume = 0.3;
+    }
+    
+    paperAudioRef.current.currentTime = 0;
+    paperAudioRef.current.play().catch(() => {
+      // Ignore if audio fails
+    });
+  }, []);
+
+  // Play wood block sound for play/pause feedback
+  const playWoodBlockSound = useCallback(() => {
+    if (!woodBlockAudioRef.current) {
+      woodBlockAudioRef.current = new Audio(new URL('../assets/click.wav', import.meta.url).href);
+      woodBlockAudioRef.current.volume = 0.3;
+    }
+    
+    woodBlockAudioRef.current.currentTime = 0;
+    woodBlockAudioRef.current.play().catch(() => {
+      // Ignore if audio fails
+    });
+  }, []);
+
   // Play/pause
   const togglePlay = useCallback(() => {
     setIsPlaying(prev => !prev);
     setShowControls(true);
-  }, []);
+    playWoodBlockSound();
+  }, [playWoodBlockSound]);
 
   // Navigate by word
   const goToWord = useCallback((index: number) => {
@@ -165,21 +193,6 @@ export function Stage({
       return Math.max(3, Math.min(12, newSize));
     });
     setShowControls(true);
-  }, []);
-
-  // Play click sound for scroll feedback
-  const playClickSound = useCallback(() => {
-    if (!clickAudioRef.current) {
-      // Lazy load the audio file
-      clickAudioRef.current = new Audio(new URL('../assets/click.wav', import.meta.url).href);
-      clickAudioRef.current.volume = 0.3;
-    }
-    
-    // Reset and play
-    clickAudioRef.current.currentTime = 0;
-    clickAudioRef.current.play().catch(() => {
-      // Ignore if audio fails (e.g., user hasn't interacted yet)
-    });
   }, []);
 
   // Toggle context window
@@ -295,7 +308,7 @@ export function Stage({
       
       if (newIndex !== wordIndex) {
         setWordIndex(newIndex);
-        playClickSound();
+        playPaperSound();
         setShowControls(true);
         
         // Pause playback when scrolling
@@ -322,7 +335,7 @@ export function Stage({
         clearTimeout(scrollTimeoutRef.current);
       }
     };
-  }, [wordIndex, tokens.length, isPlaying, playClickSound]);
+  }, [wordIndex, tokens.length, isPlaying, playPaperSound]);
 
   // Playback timer
   useEffect(() => {
