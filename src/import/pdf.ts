@@ -5,6 +5,7 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { ImportResult } from './text';
+import { Chapter } from '../library/types';
 
 // Set worker path for pdfjs - use bundled worker for offline use
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
@@ -16,8 +17,10 @@ export async function importPDF(arrayBuffer: ArrayBuffer, filename: string): Pro
   try {
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
     
-    // Extract text from all pages
+    // Extract text from all pages and track word positions
     const pageTexts: string[] = [];
+    const pageWordCounts: number[] = [];
+    
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const textContent = await page.getTextContent();
@@ -46,7 +49,67 @@ export async function importPDF(arrayBuffer: ArrayBuffer, filename: string): Pro
         lines.push(currentLine.trim());
       }
       
-      pageTexts.push(lines.join('\n'));
+      const pageText = lines.join('\n');
+      pageTexts.push(pageText);
+      
+      // Count words on this page
+      const wordCount = pageText.split(/\s+/).filter(w => w.length > 0).length;
+      pageWordCounts.push(wordCount);
+    }
+    
+    // Try to get PDF outline (table of contents)
+    const outline = await pdf.getOutline();
+    const chapterTitles: Chapter[] = [];
+    
+    if (outline && outline.length > 0) {
+      console.log(`📑 PDF outline found with ${outline.length} items`);
+      
+      // Process outline items
+      for (let i = 0; i < outline.length; i++) {
+        const item = outline[i];
+        
+        // Try to get page number from destination
+        let pageNum = 1;
+        if (item.dest) {
+          try {
+            const dest = typeof item.dest === 'string' 
+              ? await pdf.getDestination(item.dest)
+              : item.dest;
+            if (dest && dest[0]) {
+              const ref = dest[0];
+              pageNum = await pdf.getPageIndex(ref) + 1;
+            }
+          } catch (e) {
+            console.warn(`Could not resolve destination for outline item: ${item.title}`);
+          }
+        }
+        
+        // Calculate word position for this page
+        const wordIndex = pageWordCounts.slice(0, pageNum - 1).reduce((sum, count) => sum + count, 0);
+        
+        chapterTitles.push({
+          title: item.title,
+          index: wordIndex,
+        });
+        
+        console.log(`  ${item.title} -> Page ${pageNum} (word ${wordIndex})`);
+      }
+    } else {
+      console.log('📑 No PDF outline found, using page-based chapters');
+      
+      // If no outline, create chapters based on pages (every 10 pages)
+      let cumulativeWords = 0;
+      for (let i = 0; i < pageTexts.length; i += 10) {
+        chapterTitles.push({
+          title: `Pages ${i + 1}-${Math.min(i + 10, pageTexts.length)}`,
+          index: cumulativeWords,
+        });
+        
+        // Add up words for next 10 pages
+        for (let j = i; j < Math.min(i + 10, pageTexts.length); j++) {
+          cumulativeWords += pageWordCounts[j];
+        }
+      }
     }
     
     // Join all pages
@@ -65,10 +128,13 @@ export async function importPDF(arrayBuffer: ArrayBuffer, filename: string): Pro
     // Use filename as title
     const title = filename.replace(/\.pdf$/i, '');
     
-    // For v1, treat entire PDF as one chapter
+    console.log(`✅ PDF parsed: "${title}", ${pageTexts.length} pages, ${chapterTitles.length} chapters`);
+    
+    // Return with chapters
     return {
       title,
-      chapters: [fullText]
+      chapters: [fullText], // Still one chapter for text, but with navigation points
+      chapterTitles
     };
   } catch (error) {
     if (error instanceof Error) {
