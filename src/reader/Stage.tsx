@@ -36,6 +36,16 @@ export function Stage({
 
   const currentToken = tokens[wordIndex] || { word: '', pauseMultiplier: 1 };
   const parts = splitWord(currentToken.word);
+
+  // Debug: Log chapters when component mounts
+  useEffect(() => {
+    if (chapters && chapters.length > 0) {
+      console.log(`📚 Chapters loaded: ${chapters.length} chapters found`);
+      console.log('Chapter titles:', chapters.map(c => c.title));
+    } else {
+      console.log('⚠️ No chapters available');
+    }
+  }, [chapters]);
   const minutesLeft = getMinutesRemaining(tokens.slice(wordIndex), wpm);
   
   // Context words (previous and next)
@@ -329,6 +339,17 @@ export function Stage({
           </div>
         )}
       </div>
+
+      {/* Index Button - Shows when chapters available and menu closed */}
+      {!showChapterList && chapters && chapters.length > 0 && (
+        <button 
+          className="index-toggle-btn"
+          onClick={() => setShowChapterList(true)}
+          title="Press I to open index"
+        >
+          INDEX ({chapters.length})
+        </button>
+      )}
 
       {/* Chapter Navigation - Top Left Menu */}
       {showChapterList && chapters && chapters.length > 0 && (

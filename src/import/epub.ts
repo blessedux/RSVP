@@ -127,11 +127,42 @@ function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
     const chapterText = extractTextFromHTML(chapterHTML);
     
     if (chapterText.trim()) {
-      // Extract chapter title from first line or heading
-      const firstLine = chapterText.split('\n')[0]?.trim() || '';
-      const chapterTitle = firstLine.length > 0 && firstLine.length < 100 
-        ? firstLine 
-        : `Chapter ${chapters.length + 1}`;
+      // Extract chapter title from HTML - try multiple strategies
+      let chapterTitle = '';
+      
+      // 1. Look for <title> tag
+      const titleMatch = chapterHTML.match(/<title[^>]*>([^<]+)<\/title>/i);
+      if (titleMatch && titleMatch[1].trim()) {
+        chapterTitle = titleMatch[1].trim();
+      }
+      
+      // 2. Look for heading tags (h1-h6)
+      if (!chapterTitle) {
+        const headingMatch = chapterHTML.match(/<h[1-6][^>]*>([^<]+)<\/h[1-6]>/i);
+        if (headingMatch && headingMatch[1].trim()) {
+          chapterTitle = headingMatch[1].trim();
+        }
+      }
+      
+      // 3. Look for common chapter indicators in the first paragraph
+      if (!chapterTitle) {
+        const firstPara = chapterHTML.match(/<p[^>]*>([^<]+)<\/p>/i);
+        if (firstPara && firstPara[1].trim()) {
+          const text = firstPara[1].trim();
+          // Check if it looks like a chapter title (short and might contain chapter keywords)
+          if (text.length < 100 && /^(chapter|part|section|book|prologue|epilogue|introduction|summary|index)/i.test(text)) {
+            chapterTitle = text;
+          }
+        }
+      }
+      
+      // 4. Fall back to first line of text
+      if (!chapterTitle) {
+        const firstLine = chapterText.split('\n')[0]?.trim() || '';
+        chapterTitle = firstLine.length > 0 && firstLine.length < 100 
+          ? firstLine 
+          : `Chapter ${chapters.length + 1}`;
+      }
       
       // Count words in this chapter
       const wordCount = chapterText.split(/\s+/).filter(w => w.length > 0).length;
