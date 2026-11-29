@@ -60,14 +60,25 @@ function parseEPUB(files: Record<string, Uint8Array>): ImportResult {
   const authorMatch = opfXML.match(/<dc:creator[^>]*>([^<]+)<\/dc:creator>/);
   const author = authorMatch?.[1];
   
-  // Parse manifest
+  // Parse manifest - match <item> tags and extract attributes separately
   const manifest = new Map<string, string>();
-  const manifestRegex = /<item[^>]+id="([^"]+)"[^>]+href="([^"]+)"[^>]+media-type="([^"]+)"[^>]*>/g;
+  const itemRegex = /<item\s+([^>]+)>/g;
   let match;
-  while ((match = manifestRegex.exec(opfXML))) {
-    const [, id, href, mediaType] = match;
-    if (mediaType === 'application/xhtml+xml' || mediaType === 'text/html') {
-      manifest.set(id, href);
+  while ((match = itemRegex.exec(opfXML))) {
+    const attrs = match[1];
+    // Extract id, href, and media-type attributes (order-independent)
+    const idMatch = attrs.match(/id="([^"]+)"/);
+    const hrefMatch = attrs.match(/href="([^"]+)"/);
+    const mediaTypeMatch = attrs.match(/media-type="([^"]+)"/);
+    
+    if (idMatch && hrefMatch && mediaTypeMatch) {
+      const id = idMatch[1];
+      const href = hrefMatch[1];
+      const mediaType = mediaTypeMatch[1];
+      
+      if (mediaType === 'application/xhtml+xml' || mediaType === 'text/html') {
+        manifest.set(id, href);
+      }
     }
   }
   
