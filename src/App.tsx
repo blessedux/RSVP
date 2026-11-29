@@ -85,11 +85,14 @@ function App() {
       let importResult;
       let format: Book['format'];
 
+      // Clone the buffer to prevent detachment issues
+      const clonedBuffer = fileData.buffer.slice(0);
+
       if (ext === 'epub') {
-        importResult = await importEPUB(fileData.buffer);
+        importResult = await importEPUB(clonedBuffer);
         format = 'epub';
       } else if (ext === 'pdf') {
-        importResult = await importPDF(fileData.buffer, filename);
+        importResult = await importPDF(clonedBuffer, filename);
         format = 'pdf';
       } else if (ext === 'md') {
         const text = new TextDecoder().decode(fileData);
@@ -101,6 +104,7 @@ function App() {
         format = 'txt';
       }
 
+      // Use original fileData.buffer for storage (not the cloned one used for parsing)
       const book = await addBook(importResult, fileData.buffer, format);
       const library = await readLibrary();
       setBooks(library.books);

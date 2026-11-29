@@ -31,8 +31,10 @@
   display: flex;
   position: absolute;
   white-space: nowrap;
-  left: 40%;
-  transition: transform 0.05s ease-out;
+  /* Fixed pixel position for focal point - centered horizontally */
+  left: 50%;
+  /* No transition - instant positioning */
+  will-change: transform;
 }
 
 .word .before {

@@ -32,14 +32,19 @@ export function Stage({
   const parts = splitWord(currentToken.word);
   const minutesLeft = getMinutesRemaining(tokens.slice(wordIndex), wpm);
 
-  // Position word so focal letter stays fixed
+  // Position word so focal letter stays fixed at exact pixel position
   useEffect(() => {
     if (beforeRef.current && wordRef.current) {
-      const beforeWidth = beforeRef.current.offsetWidth;
-      // Shift word left by the width of "before" part so focal letter stays centered
-      wordRef.current.style.transform = `translateX(-${beforeWidth}px)`;
+      const beforeWidth = beforeRef.current.getBoundingClientRect().width;
+      // Instantly shift word left so focal letter lands at fixed point
+      // Use requestAnimationFrame to ensure this happens before paint
+      requestAnimationFrame(() => {
+        if (wordRef.current) {
+          wordRef.current.style.transform = `translateX(-${beforeWidth}px)`;
+        }
+      });
     }
-  }, [wordIndex, parts.before]);
+  }, [wordIndex, parts.before, parts.focal, parts.after]);
 
   // Auto-hide controls after 2 seconds of no movement
   const resetControlsTimer = useCallback(() => {
