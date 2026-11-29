@@ -35,6 +35,7 @@ export function Stage({
   const wordRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<number | null>(null);
   const lastScrollTimeRef = useRef<number>(0);
+  const lastClickTimeRef = useRef<number>(0);
   const audioContextRef = useRef<AudioContext | null>(null);
   const paperBufferRef = useRef<AudioBuffer | null>(null);
   const woodBlockBufferRef = useRef<AudioBuffer | null>(null);
@@ -352,7 +353,15 @@ export function Stage({
       
       if (newIndex !== wordIndex) {
         setWordIndex(newIndex);
-        playPaperSound();
+        
+        // Throttle click sound - minimum 60ms between clicks
+        // This ensures distinct clicks even at max scroll speed
+        const timeSinceLastClick = now - lastClickTimeRef.current;
+        if (timeSinceLastClick >= 60) {
+          playPaperSound();
+          lastClickTimeRef.current = now;
+        }
+        
         setShowControls(true);
         
         // Pause playback when scrolling
