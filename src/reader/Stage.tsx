@@ -354,10 +354,19 @@ export function Stage({
       if (newIndex !== wordIndex) {
         setWordIndex(newIndex);
         
-        // Throttle click sound - minimum 60ms between clicks
-        // This ensures distinct clicks even at max scroll speed
+        // Dynamic throttle based on scroll speed for crescendo effect
+        // Slow scroll = 150ms delay (leisurely clicks)
+        // Fast scroll = 30ms delay (rapid fire)
+        const minDelay = 30;  // Fastest (30ms = ~33 clicks/sec)
+        const maxDelay = 150; // Slowest (150ms = ~6.7 clicks/sec)
+        
+        // Map scroll speed to delay (inverse relationship)
+        // Higher scrollSpeed = lower delay
+        const normalizedSpeed = Math.min(scrollSpeed / 500, 1); // Cap at 500
+        const clickDelay = maxDelay - (normalizedSpeed * (maxDelay - minDelay));
+        
         const timeSinceLastClick = now - lastClickTimeRef.current;
-        if (timeSinceLastClick >= 60) {
+        if (timeSinceLastClick >= clickDelay) {
           playPaperSound();
           lastClickTimeRef.current = now;
         }
