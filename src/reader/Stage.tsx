@@ -330,32 +330,30 @@ export function Stage({
         )}
       </div>
 
-      {/* Chapter Navigation */}
+      {/* Chapter Navigation - Top Left Menu */}
       {showChapterList && chapters && chapters.length > 0 && (
-        <div className="chapter-list-overlay" onClick={() => setShowChapterList(false)}>
-          <div className="chapter-list" onClick={(e) => e.stopPropagation()}>
-            <div className="chapter-list-header">
-              <h2>Table of Contents</h2>
-              <button onClick={() => setShowChapterList(false)} className="close-btn">✕</button>
-            </div>
-            <div className="chapter-list-content">
-              {chapters.map((chapter, idx) => {
-                const isCurrentChapter = wordIndex >= chapter.index && 
-                  (idx === chapters.length - 1 || wordIndex < chapters[idx + 1].index);
-                return (
-                  <button
-                    key={idx}
-                    className={`chapter-item ${isCurrentChapter ? 'current' : ''}`}
-                    onClick={() => goToChapter(idx)}
-                  >
-                    <span className="chapter-title">{chapter.title}</span>
-                    {chapter.wordCount && (
-                      <span className="chapter-words">{chapter.wordCount.toLocaleString()} words</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+        <div className="chapter-list">
+          <div className="chapter-list-header">
+            <h2>Index</h2>
+            <button onClick={() => setShowChapterList(false)} className="close-btn">✕</button>
+          </div>
+          <div className="chapter-list-content">
+            {chapters.map((chapter, idx) => {
+              const isCurrentChapter = wordIndex >= chapter.index && 
+                (idx === chapters.length - 1 || wordIndex < chapters[idx + 1].index);
+              return (
+                <button
+                  key={idx}
+                  className={`chapter-item ${isCurrentChapter ? 'current' : ''}`}
+                  onClick={() => goToChapter(idx)}
+                >
+                  <span className="chapter-title">{chapter.title}</span>
+                  {chapter.wordCount && (
+                    <span className="chapter-words">{chapter.wordCount.toLocaleString()} words</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
