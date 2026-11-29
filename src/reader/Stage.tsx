@@ -24,6 +24,7 @@ export function Stage({
   const [isPlaying, setIsPlaying] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [showContext, setShowContext] = useState(false);
+  const [fontSize, setFontSize] = useState(6); // rem units, default 6rem
   const timerRef = useRef<number | null>(null);
   const controlsTimeoutRef = useRef<number | null>(null);
   const beforeRef = useRef<HTMLSpanElement>(null);
@@ -43,11 +44,15 @@ export function Stage({
     if (beforeRef.current && wordRef.current) {
       const beforeWidth = beforeRef.current.getBoundingClientRect().width;
       // Set transform immediately - this happens before the browser paints
-      wordRef.current.style.transform = `translateX(-${beforeWidth}px)`;
+      // In context mode, also apply translateY to center vertically
+      const transform = showContext 
+        ? `translate(-${beforeWidth}px, -50%)`
+        : `translateX(-${beforeWidth}px)`;
+      wordRef.current.style.transform = transform;
       // Fade in after positioning
       wordRef.current.style.opacity = '1';
     }
-  }, [wordIndex, parts.before, parts.focal, parts.after]);
+  }, [wordIndex, parts.before, parts.focal, parts.after, showContext]);
 
   // Auto-hide controls after 2 seconds of no movement
   const resetControlsTimer = useCallback(() => {
@@ -135,6 +140,16 @@ export function Stage({
     setShowControls(true);
   }, []);
 
+  // Change font size (zoom)
+  const changeFontSize = useCallback((delta: number) => {
+    setFontSize(prev => {
+      const newSize = prev + delta;
+      // Clamp between 3rem and 12rem
+      return Math.max(3, Math.min(12, newSize));
+    });
+    setShowControls(true);
+  }, []);
+
   // Toggle context window
   const toggleContext = useCallback(() => {
     setShowContext(prev => !prev);
@@ -170,6 +185,16 @@ export function Stage({
           e.preventDefault();
           toggleContext();
           break;
+        case '=':
+        case '+':
+          e.preventDefault();
+          changeFontSize(0.5);
+          break;
+        case '-':
+        case '_':
+          e.preventDefault();
+          changeFontSize(-0.5);
+          break;
         case 'Escape':
           e.preventDefault();
           onExit();
@@ -179,7 +204,7 @@ export function Stage({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay, goToSentence, changeSpeed, toggleContext, onExit]);
+  }, [togglePlay, goToSentence, changeSpeed, changeFontSize, toggleContext, onExit]);
 
   // Mouse movement shows controls
   useEffect(() => {
@@ -243,26 +268,24 @@ export function Stage({
       <div className="word-container">
         {showContext && (
           <div className="context-container">
-            {prevWord && (
-              <div className="context-word prev-word">
-                {prevWord}
-              </div>
-            )}
-            <div className="word" ref={wordRef}>
-              <span className="before" ref={beforeRef}>{parts.before}</span>
-              <span className="focal">{parts.focal}</span>
-              <span className="after">{parts.after}</span>
+            <div className="context-column left-column">
+              <span className="context-word prev-word" style={{ fontSize: `${fontSize}rem` }}>{prevWord}</span>
             </div>
-            {nextWord && (
-              <div className="context-word next-word">
-                {nextWord}
+            <div className="context-column center-column">
+              <div className="word" ref={wordRef} style={{ fontSize: `${fontSize}rem` }}>
+                <span className="before" ref={beforeRef}>{parts.before}</span>
+                <span className="focal">{parts.focal}</span>
+                <span className="after">{parts.after}</span>
               </div>
-            )}
+            </div>
+            <div className="context-column right-column">
+              <span className="context-word next-word" style={{ fontSize: `${fontSize}rem` }}>{nextWord}</span>
+            </div>
           </div>
         )}
         
         {!showContext && (
-          <div className="word" ref={wordRef}>
+          <div className="word" ref={wordRef} style={{ fontSize: `${fontSize}rem` }}>
             <span className="before" ref={beforeRef}>{parts.before}</span>
             <span className="focal">{parts.focal}</span>
             <span className="after">{parts.after}</span>
@@ -295,7 +318,7 @@ export function Stage({
         </div>
 
         <div className="help">
-          SPACE: play/pause · ← →: prev/next sentence · ↑ ↓: speed · C: context {showContext ? 'on' : 'off'} · ESC: exit
+          SPACE: play/pause · ← →: prev/next sentence · ↑ ↓: speed · +/−: zoom · C: context {showContext ? 'on' : 'off'} · ESC: exit
         </div>
       </div>
     </div>
