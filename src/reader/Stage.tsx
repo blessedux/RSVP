@@ -167,7 +167,7 @@ export function Stage({
     setShowControls(true);
   }, []);
 
-  // Play click sound for scroll feedback
+  // Play woody click sound for scroll feedback
   const playClickSound = useCallback(() => {
     if (!audioContextRef.current) {
       audioContextRef.current = new AudioContext();
@@ -180,15 +180,16 @@ export function Stage({
     oscillator.connect(gainNode);
     gainNode.connect(ctx.destination);
     
-    // Short, sharp click sound
-    oscillator.frequency.value = 1000;
-    oscillator.type = 'sine';
+    // Woody click sound - lower frequency, sharp attack
+    oscillator.frequency.value = 200; // Lower, woodier tone
+    oscillator.type = 'square'; // More percussive
     
-    gainNode.gain.setValueAtTime(0.1, ctx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.02);
+    // Very sharp attack and decay for woody click
+    gainNode.gain.setValueAtTime(0.15, ctx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.015);
     
     oscillator.start(ctx.currentTime);
-    oscillator.stop(ctx.currentTime + 0.02);
+    oscillator.stop(ctx.currentTime + 0.015);
   }, []);
 
   // Toggle context window
@@ -294,8 +295,9 @@ export function Stage({
       
       // Calculate scroll velocity (faster scroll = more words skipped)
       // deltaY is typically 100 for one "notch" of scroll
+      // Higher threshold makes it less sensitive - easier to scroll one word
       const scrollSpeed = Math.abs(e.deltaY);
-      const wordsToSkip = Math.max(1, Math.floor(scrollSpeed / 50));
+      const wordsToSkip = Math.max(1, Math.floor(scrollSpeed / 150));
       
       // Direction: negative deltaY = scroll up = go back
       const direction = e.deltaY < 0 ? -1 : 1;
