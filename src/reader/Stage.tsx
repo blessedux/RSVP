@@ -355,14 +355,14 @@ export function Stage({
         setWordIndex(newIndex);
         
         // Dynamic throttle based on scroll speed for crescendo effect
-        // Slow scroll = 350ms delay (very smooth, contemplative)
-        // Fast scroll = 150ms delay (brisk but controlled)
-        const minDelay = 150;  // Fastest (150ms = ~6.7 clicks/sec)
-        const maxDelay = 350; // Slowest (350ms = ~2.9 clicks/sec)
+        // Slow scroll = 300ms delay (smooth, gentle)
+        // Fast scroll = 30ms delay (rapid, responsive)
+        const minDelay = 30;   // Fastest (30ms = ~33 clicks/sec)
+        const maxDelay = 300;  // Slowest (300ms = ~3.3 clicks/sec)
         
         // Map scroll speed to delay (inverse relationship)
-        // Higher scrollSpeed = lower delay
-        const normalizedSpeed = Math.min(scrollSpeed / 500, 1); // Cap at 500
+        // More sensitive transition - reaches max speed at 250 instead of 500
+        const normalizedSpeed = Math.min(scrollSpeed / 250, 1); // Cap at 250 for sensitivity
         const clickDelay = maxDelay - (normalizedSpeed * (maxDelay - minDelay));
         
         const timeSinceLastClick = now - lastClickTimeRef.current;
