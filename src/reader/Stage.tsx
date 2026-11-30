@@ -343,9 +343,9 @@ export function Stage({
       
       // Calculate scroll velocity (faster scroll = more words skipped)
       // deltaY is typically 100 for one "notch" of scroll
-      // Very high threshold for precise one-word scrolling
+      // Lower threshold for more sensitive multi-word scrolling
       const scrollSpeed = Math.abs(e.deltaY);
-      const wordsToSkip = Math.max(1, Math.floor(scrollSpeed / 400));
+      const wordsToSkip = Math.max(1, Math.floor(scrollSpeed / 100));
       
       // Direction: negative deltaY = scroll up = go back
       const direction = e.deltaY < 0 ? -1 : 1;
@@ -354,19 +354,10 @@ export function Stage({
       if (newIndex !== wordIndex) {
         setWordIndex(newIndex);
         
-        // Dynamic throttle based on scroll speed for crescendo effect
-        // Slow scroll = 300ms delay (smooth, gentle)
-        // Fast scroll = 30ms delay (rapid, responsive)
-        const minDelay = 30;   // Fastest (30ms = ~33 clicks/sec)
-        const maxDelay = 300;  // Slowest (300ms = ~3.3 clicks/sec)
-        
-        // Map scroll speed to delay (inverse relationship)
-        // More sensitive transition - reaches max speed at 250 instead of 500
-        const normalizedSpeed = Math.min(scrollSpeed / 250, 1); // Cap at 250 for sensitivity
-        const clickDelay = maxDelay - (normalizedSpeed * (maxDelay - minDelay));
-        
+        // Play click for each word scrolled
+        // One click per word with 30ms minimum between clicks to prevent blur
         const timeSinceLastClick = now - lastClickTimeRef.current;
-        if (timeSinceLastClick >= clickDelay) {
+        if (timeSinceLastClick >= 30) {
           playPaperSound();
           lastClickTimeRef.current = now;
         }
