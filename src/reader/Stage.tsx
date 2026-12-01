@@ -342,10 +342,11 @@ export function Stage({
       lastScrollTimeRef.current = now;
       
       // Calculate scroll velocity (faster scroll = more words skipped)
-      // deltaY is typically 100 for one "notch" of scroll
-      // Lower threshold for more sensitive multi-word scrolling
+      // deltaY varies greatly: mouse wheel ~100 per notch, trackpad can be 1-50+ per pixel
+      // High threshold for gentle, controlled scrolling
+      // Target: 50% trackpad swipe (~1000-2000 deltaY) = 4-6 words
       const scrollSpeed = Math.abs(e.deltaY);
-      const wordsToSkip = Math.max(1, Math.floor(scrollSpeed / 100));
+      const wordsToSkip = Math.max(1, Math.floor(scrollSpeed / 300));
       
       // Direction: negative deltaY = scroll up = go back
       const direction = e.deltaY < 0 ? -1 : 1;
