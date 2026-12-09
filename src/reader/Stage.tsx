@@ -10,6 +10,7 @@ interface StageProps {
   chapterTitle: string;
   chapters?: Chapter[];
   onExit: () => void;
+  onOpenTeleprompter?: () => void;
   initialWordIndex?: number;
   initialWPM?: number;
 }
@@ -18,7 +19,8 @@ export function Stage({
   tokens, 
   chapterTitle,
   chapters,
-  onExit, 
+  onExit,
+  onOpenTeleprompter,
   initialWordIndex = 0,
   initialWPM = 250 
 }: StageProps) {
@@ -473,6 +475,19 @@ export function Stage({
           </div>
         )}
       </div>
+
+      {onOpenTeleprompter && (
+        <button
+          className="teleprompter-toggle-btn"
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpenTeleprompter();
+          }}
+          title="Open the webcam teleprompter"
+        >
+          TELEPROMPTER
+        </button>
+      )}
 
       {/* Index Button - Shows when chapters available and menu closed */}
       {!showChapterList && chapters && chapters.length > 0 && (
