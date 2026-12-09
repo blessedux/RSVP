@@ -7,9 +7,10 @@ interface LibraryProps {
   onDeleteBook: (bookId: string) => void;
   onImport: () => void;
   onPaste: () => void;
+  onOpenTeleprompter: () => void;
 }
 
-export function Library({ books, onSelectBook, onDeleteBook, onImport, onPaste }: LibraryProps) {
+export function Library({ books, onSelectBook, onDeleteBook, onImport, onPaste, onOpenTeleprompter }: LibraryProps) {
 
   if (books.length === 0) {
     return (
@@ -26,6 +27,12 @@ export function Library({ books, onSelectBook, onDeleteBook, onImport, onPaste }
               Paste Text
             </button>
           </div>
+          <div className="actions">
+            <button onClick={onOpenTeleprompter} className="secondary teleprompter-entry">
+              Teleprompter
+            </button>
+          </div>
+          <p className="hint">Read titles and short scripts to the camera</p>
           
           <p className="hint">
             Or drag and drop an EPUB, PDF, or text file
@@ -44,6 +51,7 @@ export function Library({ books, onSelectBook, onDeleteBook, onImport, onPaste }
       <div className="header">
         <h1>Library</h1>
         <div className="header-actions">
+          <button onClick={onOpenTeleprompter} className="icon-button teleprompter-entry">Teleprompter</button>
           <button onClick={onImport} className="icon-button">+ Open</button>
           <button onClick={onPaste} className="icon-button">✎ Paste</button>
         </div>

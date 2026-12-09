@@ -3,6 +3,8 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { readFile } from '@tauri-apps/plugin-fs';
 import { Library } from './library/Library';
 import { Stage } from './reader/Stage';
+import { subscribe } from './teleprompter/bridge';
+import { TeleprompterPanel } from './teleprompter/Panel';
 import { 
   initLibrary, 
   readLibrary, 
@@ -16,7 +18,13 @@ import { importText, importMarkdown, importPaste } from './import/text';
 import { importEPUB } from './import/epub';
 import { importPDF } from './import/pdf';
 
-type View = 'library' | 'reader';
+type View = 'library' | 'reader' | 'teleprompter';
+
+function initialView(): View {
+  if (typeof window === 'undefined') return 'library';
+  const preview = new URLSearchParams(window.location.search).get('preview');
+  return preview === 'panel' ? 'teleprompter' : 'library';
+}
 
 interface ReaderState {
   book: Book;
@@ -25,7 +33,7 @@ interface ReaderState {
 }
 
 function App() {
-  const [view, setView] = useState<View>('library');
+  const [view, setView] = useState<View>(initialView);
   const [books, setBooks] = useState<Book[]>([]);
   const [readerState, setReaderState] = useState<ReaderState | null>(null);
   const [loading, setLoading] = useState(true);
@@ -59,6 +67,12 @@ function App() {
     };
     
     init();
+  }, []);
+
+  useEffect(() => {
+    return subscribe('teleprompter://action', payload => {
+      if (payload === 'show-controls') setView('teleprompter');
+    });
   }, []);
 
   // Keyboard shortcuts
@@ -234,6 +248,10 @@ function App() {
   //   } : null);
   // };
 
+  if (view === 'teleprompter') {
+    return <TeleprompterPanel onBack={() => setView('library')} />;
+  }
+
   if (loading) {
     return (
       <div style={{ 
@@ -301,6 +319,7 @@ function App() {
         chapterTitle={readerState.book.title}
         chapters={readerState.book.chapters}
         onExit={handleExitReader}
+        onOpenTeleprompter={() => setView('teleprompter')}
         initialWordIndex={readerState.book.position.word}
         initialWPM={readerState.book.wpm}
       />
@@ -314,6 +333,7 @@ function App() {
       onDeleteBook={handleDeleteBook}
       onImport={handleImport}
       onPaste={handlePaste}
+      onOpenTeleprompter={() => setView('teleprompter')}
     />
   );
 }

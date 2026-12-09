@@ -1,0 +1,151 @@
+.strip-root,
+.strip-root * {
+  box-sizing: border-box;
+}
+
+.strip-root {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  user-select: none;
+  cursor: default;
+}
+
+.strip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+.lens-tick {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 18px;
+  height: 3px;
+  transform: translateX(-50%);
+  background: #ff2b2b;
+  border-radius: 0 0 3px 3px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.mirror-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.mirror-layer.mirrored {
+  transform: scaleX(-1);
+}
+
+.pin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.focal-word,
+.scroll-track,
+.title-line,
+.empty-line {
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.45);
+}
+
+.focal-word {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  transform: translateY(-50%);
+  transform-origin: 0 50%;
+}
+
+.focal-word .focal,
+.scroll-word .focal {
+  color: #ff2b2b;
+}
+
+.scroll-track {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: baseline;
+  transform: translateY(-50%);
+  will-change: transform;
+}
+
+.scroll-word {
+  opacity: 0.34;
+  color: #fff;
+}
+
+.scroll-word .focal {
+  color: inherit;
+}
+
+.scroll-word.near {
+  opacity: 0.62;
+}
+
+.scroll-word.current {
+  opacity: 1;
+}
+
+.scroll-word.current .focal {
+  color: #ff2b2b;
+}
+
+.title-line {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  transform-origin: center center;
+}
+
+.empty-line {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.45;
+  font-weight: 600;
+}
+
+.preview-stage {
+  min-height: 100vh;
+  margin: 0;
+  background:
+    linear-gradient(#050506 0 28px, transparent 28px),
+    linear-gradient(#161618, #2a2a2e 22%, #141416);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 0;
+}
+
+.preview-notch {
+  width: 164px;
+  height: 22px;
+  background: #050506;
+  border-radius: 0 0 14px 14px;
+  margin-bottom: 6px;
+}
+
+.preview-frame {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}

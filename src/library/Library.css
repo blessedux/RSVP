@@ -110,6 +110,21 @@ button {
   font-size: 0.875rem;
 }
 
+.teleprompter-entry {
+  display: inline-flex;
+  align-items: center;
+}
+
+.teleprompter-entry::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: #ff2b2b;
+  box-shadow: 0 0 0 3px rgba(255, 43, 43, 0.18);
+}
+
 .icon-button:hover {
   background: rgba(255, 255, 255, 0.15);
 }
